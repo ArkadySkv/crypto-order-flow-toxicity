@@ -39,40 +39,69 @@ graph LR
     style D fill:#f9f9f9,stroke:#333,stroke-width:2px
     style E fill:#f9f9f9,stroke:#333,stroke-width:2px
     style F fill:#f9f9f9,stroke:#333,stroke-width:2px
+```
+1. Data Ingestion: Fetch raw L2 bookTicker and aggTrades from Binance Vision.
+2. Preprocessing: Synchronize streams using DuckDB ASOF JOIN (prevents look-ahead bias).
+3. Feature Engineering: Compute Microstructure features (OFI, Microprice Deviation, Queue Imbalance, VPIN Proxy).
+4. Target Labeling: Define toxicity based on price movement against the aggressor within 500ms.
+5. Model Training: Train LightGBM and Neural Networks on an 80/20 time-based split.
+6. Execution Simulation: Simulate a market-making filter to quantify economic value.
 
-## How to Run
+```txt
+crypto-order-flow-toxicity/
+├── data/
+│   ├── raw/                  # Downloaded L2 and trade data (Parquet) - ignored by git
+│   └── processed/            # Feature-engineered dataset - ignored by git
+├── src/
+│   ├── data_loader.py        # Script to download Binance data
+│   ├── toxicity_features.py  # Toxicity features calculation (OBI, OFI, etc.)
+│   ├── detector.py           # LightGBM training & evaluation (CPCV, DSR)
+│   ├── advanced_detectors.py # LTN, PINN, and PULSE implementations
+│   └── evaluation.py         # Generates plots for the paper
+├── results/plots/            # Saved figures (ROC, distributions, etc.)
+├── requirements.txt
+├── SCIENTIFIC_PAPERS.md      # Theoretical foundation & literature review
+└── README.md
+```
+
+How to Run
 Clone the repository:
 
 ```bash
 git clone https://github.com/ArkadySkv/crypto-order-flow-toxicity.git
 cd crypto-order-flow-toxicity
 ```
+
 Install dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
+
 Download Data:
 (Note: The raw data files are large and not included in this repo. You must run this script to download them.)
 
 ```bash
 python3 src/data_loader.py
 ```
+
 Build Features:
 
 ```bash
 python3 src/toxicity_features.py
 ```
+
 Train and Evaluate Models:
 
 ```bash
 python3 src/detector.py
 python3 src/advanced_detectors.py
 ```
+
 Citation
 If you use this code or findings in your research, please cite the corresponding paper (currently under review at SSRN):
 
-bibtex
+```bibtex
 @misc{skvorcov2026toxicity,
   title={Detecting Order Flow Toxicity in Cryptocurrency Perpetual Futures: A LightGBM Approach Using L2 Microstructure Features},
   author={Skvorcov, Arkadii O.},
@@ -80,5 +109,4 @@ bibtex
   howpublished={SSRN Working Paper (Under Review)},
   primaryClass={q-fin.TR}
 }
-Disclaimer
-This repository is for research and educational purposes only. It is not financial advice. Trading cryptocurrencies involves substantial risk of loss. The author is not responsible for any financial losses incurred by using these models.
+```
