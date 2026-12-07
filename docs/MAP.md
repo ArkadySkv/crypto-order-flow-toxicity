@@ -23,3 +23,12 @@
 - Бот-вопрос (#321): research-first; стек Python+DuckDB (MQL5 inapplicable); maker-only как обязательное условие (gain ~0.3 bps = уровень комиссий); после статьи — минимальный live-эксперимент.
 - Открытые риски до статьи: git-инициализация (L3 — статус проверить), permutation-тест, SOL фолды 3-4.
 - Далее: мониторинг книг 2024-02/03 (sol_books_watch.sh) -> append цепочка -> Tier 1 чтения (Cont S3 depth) -> H4/H5 прогоны -> permutation -> Results.
+
+## Status update (2026-12-07)
+- H4: **CLOSED 4/4** — see H4_summary_verdict.md; per-symbol verdict files
+  H4_{SOL,BTCUSDT,DOGEUSDT,ETHUSDT}_verdict.md committed.
+- H5: FROZEN design (decisions #364); pipeline src/h5_spectral.py next.
+  Freeze blocked on H&K sec-4 extraction: bandwidth/scale grid, significance
+  procedure, small-sample failure modes.
+- ETH pipeline provenance: WF overwrites CSV with computed folds only
+  (--force regen required for uniform grids; decisions #362–#364).

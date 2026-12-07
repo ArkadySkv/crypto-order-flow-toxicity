@@ -131,3 +131,20 @@ Ryabov (2025) removed per project decision (inaccessible as a source).
 | Xu & Gould (2019) | MLOFI single-level caveat (L1-only) | H4 Methods, Limitations |
 | Hayashi & Koike (2018) | scale-by-scale lead-lag (H5) | H5 Methods |
 | Andersen & Bondarenko (2013) | VPIN critique framing | Related Work, Discussion |
+
+## Reading log update (2026-12-07)
+- Andersen & Bondarenko (2013): READ + claims audit PASSED from full file.
+  Verified: 99.95% classification (auctions 0.024% vol, strictly-inside 0.048%,
+  residual split 50/50), CME platform homogeneity, eq(5) BBBSSSSB example
+  (50%→25%→0%), imbalance-return corr 0.53, Table 4 (RA-RB 0.96; RA-VIX −0.72;
+  RA-RV −0.62), Table 8 (VPIN^P t=29.38; VPIN^R t=−1.33; R̄² 81.97; P99 dummy
+  null; R̄² 82.00), BVC γ-corr 0.86/0.84 vs RA 0.53, ATS-VIX −0.84 (Panel B;
+  Panel A −0.79). PENDING VERIFICATION: exact location of the conclusion
+  sentence on diminishing depth + increasing spreads (sec 10) — locate before
+  quoting verbatim in paper.
+- Hayashi & Koike (2018): READ (secs 2, 4; sec 3 skimmed). Verified from file:
+  LA(20) primary (j ≤ 6 robust incl. missing obs), LA(8) robustness, Haar
+  inferior (j ≥ 3), MAD 10–15s at j = 7–8 (π = 0.5), empirical grid ±300s/1s,
+  sim grid {l·τ_J: |l| ≤ 60}, HRY degrades to single lag −1s (their footnote 4),
+  empirical signature: negative lags, |θ̂_j| grows with scale, day-stable j ≤ 6.
+  NOT from their paper (ours): permutation null, Holm correction.

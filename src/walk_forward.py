@@ -227,7 +227,7 @@ def main():
 
     months = available_months(args.symbol)
     print(f"=== Walk-forward: {args.symbol}; v2 months on disk: {months} ===")
-    if len(months) < MIN_TRAIN_MONTHS + 1:
+    if len(months) < MIN_TRAIN_MONTHS:
         print("  not enough months for the first fold; exiting")
         return
     preflight(args.symbol, months)

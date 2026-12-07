@@ -1,4 +1,3 @@
-> [STATUS 2026-12-07: числа ниже — реконструкция по памяти прошлой сессии, НЕ сверены с логами; в статью не цитировать до верификации (decisions #370)]
 # H4 verdict — SOLUSDT (2026-12-07, pre-registered run #342/#345)
 
 VERDICT: FAIL — median capture delta thin-thick = -6.8pp (criterion >= +3.0pp).
@@ -23,5 +22,6 @@ Artifacts: results/h4_stratified_SOLUSDT_full4m.csv; logs/h4_sol.log.
 Verdict log-verified: h4_sol.log holds all 4 folds (REPRO exact, full thin/mid/thick
 tables). walk_forward_SOLUSDT_full4m.csv currently retains only test months
 2024-02/2024-03 — folds 2023-12/2024-01 lost to WF overwrite-on-compute semantics
-(same failure mode as ETH, decisions #362-363). Grid regeneration queued
-(--force --months 2023-12..2024-03) to restore CSV provenance.
+(same failure mode as ETH, decisions #362-363). Grid REGENERATED 2026-12-07
+(logs/wf_sol_regen.log, [SUCCESS] 12 rows) — all four folds re-verified against
+the verdict table: REPRO 0.6485/0.6702/0.7008/0.6555, gains match exactly.
