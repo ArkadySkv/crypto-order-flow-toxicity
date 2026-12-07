@@ -54,3 +54,46 @@ logs/sens_savepnl_doge.log; docs/HYPOTHESIS_v2_addendum.md.
 - Bailey & Lopez de Prado (2014), JPM 40(5) — PSR/DSR.
 - Albers, Cucuringu, Howison, Shestopaloff (2025), arXiv:2502.18625 — fill realism.
 - Rajendran & Singaravelu (2026), IREF — benchmark (costs excluded there; ours included).
+
+### PSR/DSR on saved PnL series (2026-12-07; src/psr_dsr.py, self-test 9/9; N=105 trials, minute-clustered n_eff)
+BTCUSDT paired gains (filter − matched baseline, same cell), DSR column:
+- econ reject top20%: DSR 1.000 at ALL 9 cells (gain SR/period +0.052..+0.075);
+- econ reject top30%: DSR 1.000 at all 9 cells (+0.052..+0.085).
+- is_toxic reject top20%: REGIME-DEPENDENT — positive DSR 1.000 at spr0.25
+  (all gamma; gain +0.147/+0.107/+0.119 per-period SR), NEGATIVE DSR 0.000 at
+  spr0.50 (−0.019..−0.045) and spr1.00 (−0.437/−0.361/−0.297); borderline
+  gamma0.20|spr0.50: DSR 0.881. The legacy label helps only in the narrow-spread
+  regime and hurts in wide — a spread-regime finding, not a flat null.
+- ORACLE reject top20%: DSR 1.000 everywhere (gain +0.078..+0.101).
+Resolution of the robustness-summary tension (noted 2026-12-07): sensitivity
+"PASS 3/3" used Total-level criterion (is_toxic Total −0.402 vs baseline −0.602
+at spr0.50 => Total higher), paired-gain DSR uses risk-adjusted gain (negative).
+Both true simultaneously: higher mean, higher variance. Documented; no code change.
+Caveat: annualized SR column is a per-minute annualization artifact (~x725);
+compare per-period SR and paired gains only.
+ETH/DOGE runs queued (same command, pnl_eth.npz / pnl_doge.npz).
+
+### PSR/DSR: ETHUSDT + DOGEUSDT (2026-12-07, same methodology)
+ETH: econ top20/top30 paired-gain DSR 0.989-0.999 at ALL 9 cells (gain SR/period
++0.043..+0.074); ORACLE 0.997-0.999 everywhere. is_toxic REGIME map differs from
+BTC: DSR 1.000 at spr0.25 AND spr0.50 (all gamma; +0.062..+0.243), flips NEGATIVE
+only at spr1.00 (−0.175..−0.289, DSR 0.000) — harm zone wider than BTC's.
+
+DOGE (weak instrument, consistent with #299 DSR-fragility note):
+econ paired DSR 0.873-0.969 with many sub-0.95 markers; n_eff collapses to
+2.7-4.2k vs BTC's 12-17k (heavy minute-autocorrelation); ORACLE holds 0.972-0.987.
+is_toxic POSITIVE in all 9 cells (+0.019..+0.033 SR/period, DSR 0.905-0.969) —
+on the retail thin coin the legacy label retains weak positive value everywhere,
+opposite tail to majors' wide-spread regime.
+
+### H2 SECTION SYNTHESIS (2026-12-07)
+- Sensitivity grid: PASS 9/9 x BTC + ETH (Total >= matched baseline).
+- Risk-adjusted: econ filter DSR-significant on BOTH majors, 18/18 grid cells
+  (BTC DSR 1.000 all cells; ETH >= 0.989) — H2 core result.
+- DOGE: marginal (DSR 0.87-0.99, several cells below threshold) — coherent with
+  AUCe 0.65-0.69 weakness; instruments rank BTC > ETH >> DOGE in every metric.
+- Legacy label: spread-regime-dependent on majors (helps narrow, hurts wide);
+  weakly positive everywhere on DOGE. H1 label-validity finding refined, not
+  overturned: is_toxic is not uniformly anti-economic, its sign is a spread function.
+H2 verdict upgrade: PARTIAL PASS -> PASS (grid criterion + DSR confirmation on
+majors), DOGE marginal documented. Annualized-SR artifact caveat stands.
