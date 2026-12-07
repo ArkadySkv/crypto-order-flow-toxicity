@@ -1,22 +1,18 @@
+# data and artifacts — never in git
 data/
+logs/
+snapshots/
 *.parquet
-*.csv
-*.h5
-*.pkl
-*.model
-
+*.zip
+*.npz
+*.log
+*.bak*
 __pycache__/
-*.py[cod]
-*$py.class
 .ipynb_checkpoints/
 
-venv/
-virtenv/
-.venv/
-.env
-*.env
-
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
+# scratch junk
+tree.txt
+data.txt
+first.txt
+re-download
+internal/

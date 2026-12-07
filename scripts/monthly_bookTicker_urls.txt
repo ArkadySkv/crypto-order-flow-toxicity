@@ -1,0 +1,17 @@
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2023-05.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-04.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-05.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-06.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-07.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2023-10.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2023-11.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2023-12.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2024-01.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2023-10.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2023-11.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2023-12.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-01.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-02.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/DOGEUSDT/DOGEUSDT-bookTicker-2024-03.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2024-02.zip
+https://data.binance.vision/data/futures/um/monthly/bookTicker/SOLUSDT/SOLUSDT-bookTicker-2024-03.zip
