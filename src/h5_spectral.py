@@ -59,9 +59,16 @@ def pick(cols, want):
     return hit[0]
 
 def load_mid_1s(symbol, month):
+    # DUCKDB AGG FIX #374: raw book files are ROW-GROUP-SHUFFLED (probe:
+    # order_viol=2, last rg holds month-start timestamps) and 300-940M rows.
+    # In-RAM sort would need ~17GB+dup => OOM. Instead: streaming GROUP BY
+    # second with arg_max(ts) => per-second LAST update, memory O(#seconds).
     files = sorted(glob.glob(str(RAW / f"{symbol}_book_{month}.parquet")))
     if not files: fail(f"no raw bookTicker for {symbol} {month}")
-    ts_all, b_all, a_all = [], [], []
+    import duckdb
+    con = duckdb.connect()
+    con.execute("SET memory_limit='8GB'; SET threads=4")
+    frames = []
     for f in files:
         cols = pq.read_schema(f).names
         tcol = next((c for c in cols if "transact" in c.lower()), None)
@@ -69,35 +76,40 @@ def load_mid_1s(symbol, month):
         acol = next((c for c in cols if "ask" in c.lower() and "price" in c.lower()), None)
         if not all((tcol, bcol, acol)):
             fail(f"book cols unresolved in {f}: t={tcol} b={bcol} a={acol}; have {cols}")
-        tc, bc, ac = [], [], []
-        for batch in pq.ParquetFile(f).iter_batches(batch_size=2_000_000, columns=[tcol, bcol, acol]):
-            ts = batch.column(0).to_numpy()
-            ts = ts.astype("datetime64[s]").astype("int64") if np.issubdtype(ts.dtype, np.datetime64) \
-                 else ts.astype("int64") // 1000
-            tc.append(ts)
-            bc.append(batch.column(1).to_numpy().astype("float64"))
-            ac.append(batch.column(2).to_numpy().astype("float64"))
-        ts_all.append(np.concatenate(tc)); b_all.append(np.concatenate(bc)); a_all.append(np.concatenate(ac))
-        del tc, bc, ac
-        print(f"[H5 {month}] loaded {f}: {len(ts_all[-1]):,} rows")
-    ts = np.concatenate(ts_all); b = np.concatenate(b_all); a = np.concatenate(a_all)
-    del ts_all, b_all, a_all
-    if not (1_600_000_000 < ts.min() < 2_000_000_000):
-        fail(f"suspicious ts range {ts.min()}..{ts.max()} — check unit")
-    order = np.argsort(ts, kind="stable")            # SORT FIX #373: file may be unsorted
-    ts, b, a = ts[order], b[order], a[order]; del order
-    starts = np.flatnonzero(np.concatenate(([True], ts[1:] != ts[:-1])))
-    secs = ts[starts]
-    last_idx = np.concatenate((starts[1:] - 1, [len(ts) - 1]))   # last update per second
+        typ = str(pq.read_schema(f).field(tcol).type)   # arrow type: 'timestamp[ms]' | 'int64'
+        if typ.startswith("timestamp"):
+            sec_expr, ts_expr = f'epoch_ms("{tcol}") // 1000', f'"{tcol}"'
+        else:
+            vmin, vmax = con.execute(
+                f'SELECT min("{tcol}"), max("{tcol}") FROM read_parquet(\'{f}\')').fetchone()
+            vmax = float(vmax)
+            if 1.5e12 < vmax < 3e12:               # integer epoch-ms
+                sec_expr, ts_expr = f'CAST("{tcol}" AS BIGINT) // 1000', f'CAST("{tcol}" AS BIGINT)'
+            elif 1.5e9 < vmax < 3e9:               # integer epoch-seconds
+                sec_expr, ts_expr = f'CAST("{tcol}" AS BIGINT)', f'CAST("{tcol}" AS BIGINT)'
+            else:
+                fail(f"ts unit unresolved in {f}: arrow type={typ} range={vmin}..{vmax}")
+        q = (f"SELECT {sec_expr} AS sec, "
+             f"arg_max({bcol}, {ts_expr}) AS b, arg_max({acol}, {ts_expr}) AS a "
+             f"FROM read_parquet('{f}') GROUP BY sec")
+        df = con.execute(q).df()
+        print(f"[H5 {month}] aggregated {f}: {len(df):,} distinct seconds")
+        frames.append(df)
+        del df
+    con.close()
+    out = pd.concat(frames, ignore_index=True).sort_values("sec")
+    del frames
+    secs = out["sec"].to_numpy()
     t0, t1 = pd.Timestamp(int(secs[0]), unit="s"), pd.Timestamp(int(secs[-1]), unit="s")
-    print(f"[H5 {month}] distinct seconds: {len(secs):,} ({t0} .. {t1})")
+    if not (2020 <= t0.year <= 2030 and 2020 <= t1.year <= 2030):
+        fail(f"suspicious ts range {t0}..{t1} — check unit")
     if len(secs) < 2_000_000:
-        fail(f"book coverage {len(secs):,}s << month (~2.5M s) — file incomplete; "
-             f"re-download or restrict H5 window (decisions #373)")
+        fail(f"book coverage {len(secs):,}s << month (~2.5M s) — investigate (decisions #373-374)")
     idx = pd.date_range(t0, t1, freq="1s")
-    gaps = len(idx) - len(secs)
-    print(f"[H5 {month}] coverage {len(secs)/len(idx):.1%} ({gaps:,} gap-seconds filled by ffill)")
-    df = pd.DataFrame({"b": b[last_idx], "a": a[last_idx]}, index=idx).ffill()
+    print(f"[H5 {month}] coverage {len(secs)/len(idx):.1%} "
+          f"({len(idx) - len(secs):,} gap-seconds filled by ffill)")
+    df = out.set_index(pd.DatetimeIndex(pd.to_datetime(secs, unit="s")))[["b", "a"]] \
+            .reindex(idx).ffill()
     mid = (df["b"] + df["a"]) / 2.0
     ret = np.diff(np.log(mid.to_numpy())) * 1e4        # bps
     return mid.index[1:], ret
@@ -118,17 +130,17 @@ def xcorr(a, b):
     return vals
 
 def swt_details(x, levels):
-    Lmax = 2 ** max(levels)
+    # PYWT STRUCTURE FIX #377: trim_approx=False returns [(cA_j,cD_j),...] tuples
+    # (len = level) -> flat indexing d[li] crashes at d[8]. trim_approx=True gives
+    # flat [cA_max, cD_max, cD_(max-1), ..., cD_1]; detail j at maxlev - j + 1.
+    maxlev = max(levels)
+    Lmax = 2 ** maxlev
     pad = (-len(x)) % Lmax
     if pad: x = np.concatenate([x, np.zeros(pad)])   # swt needs len % 2^level == 0
-    d = pywt.swt(x, WAV, level=max(levels), trim_approx=False, norm=True)
-    # pywt returns [cA_L, cD_L, ..., cD_1]; detail j = band ~2^j s
-    out = {}
-    li = 1
+    d = pywt.swt(x, WAV, level=maxlev, trim_approx=True, norm=True)
+    assert len(d) == maxlev + 1, f"unexpected swt structure: len={len(d)}"
     n_eff = len(x) - pad
-    for j in sorted(levels, reverse=True):
-        out[j] = d[li][:n_eff]; li += 2
-    return {j: out[j] for j in sorted(levels)}
+    return {j: d[maxlev - j + 1][:n_eff] for j in sorted(levels)}
 
 def run_month(symbol, month):
     tox = load_tox(symbol, month)
@@ -167,18 +179,34 @@ def run_month(symbol, month):
                 rows.append([symbol, month, lvl_name, variant, j, th, rho[k], pval, np.nan])
     df = pd.DataFrame(rows, columns=["symbol","month","level","variant","j","theta_s","rho","p","q_holm"])
     mask = df["j"].isin(VERDICT) & (df["variant"] == "resid")
-    ps = df.loc[mask, "p"].to_numpy()
-    order = np.argsort(ps); m = len(ps)
-    q = np.empty(m); prev = 0.0
-    for r, idx_ in enumerate(order[::-1]):
-        val = ps[idx_] * m / (m - r); prev = min(prev if r else 1.0, val); q[idx_] = prev
-    df.loc[mask, "q_holm"] = q
+    # HOLM FIX #381: old loop walked ascending-ps REVERSED and assigned the
+    # LARGEST multiplier to the LARGEST p (inverted step-down; q hit the 0.005
+    # floor, FWER uncontrolled), and pooled 12 tests across levels — at perm
+    # floor 1/200 pooled-12 Holm can never reach q<0.05 (12*0.005=0.06).
+    # Registered wording: Holm across VERDICT SCALES (6) per aggregation level;
+    # standard step-down: ascending p, multiplier (m - rank + 1), cumulative max.
+    for lvl in AGG:
+        sel = mask & (df["level"] == lvl)
+        ps = df.loc[sel, "p"].to_numpy(); m = len(ps)
+        order = np.argsort(ps)
+        q = np.empty(m); run = 0.0
+        for r, i2 in enumerate(order):
+            run = max(run, ps[i2] * (m - r)); q[i2] = run
+        df.loc[sel, "q_holm"] = q
     out = Path(f"results/h5_spectral_{symbol}.csv")
     df.to_csv(out, mode="a", header=not out.exists(), index=False)
     res = df[mask & (df["q_holm"] < 0.05) & (df["theta_s"] > 0)]
+    # VERDICT COUNT FIX #380: registered criterion is per AGGREGATION LEVEL
+    # (>=3/6 scales), not per CSV row; strict semantics: PASS requires >=3/6
+    # on BOTH levels independently (counted per level, not pooled).
+    per_lvl = {lvl: len(res[res["level"] == lvl]) for lvl in sorted(res["level"].unique())}
     print(f"[H5 {month}] stages: grid={len(grid)} tox1_nan={int(np.isnan(tox1.to_numpy()).sum())} resid_nan={int(np.isnan(resid).sum())}")
-    print(f"[H5 {month}] verdict scales with significant positive theta (resid): "
-          f"{len(res)}/{len(VERDICT)} -> {'PASS' if len(res) >= 3 else 'FAIL'}")
+    for lvl in AGG:
+        n = per_lvl.get(lvl, 0)
+        print(f"[H5 {month}] verdict {lvl}: {n}/{len(VERDICT)} scales sig-positive -> "
+              f"{'OK' if n >= 3 else 'BELOW'}")
+    ok = all(per_lvl.get(lvl, 0) >= 3 for lvl in AGG)
+    print(f"[H5 {month}] VERDICT {'PASS' if ok else 'FAIL'} (criterion: >=3/6 on both levels)")
     print(f"[SUCCESS] {out}")
 
 if __name__ == "__main__":
