@@ -27,7 +27,7 @@ canon: decisions #115, #156, #247, #257, #299; EXPERIMENTS.md; LESSONS.md.
 - Econ label (`adverse_bps`): signed adverse move of a maker at the moment of
   a trade, computed from the book mid vs future mid with the aggressor sign
   (`is_buyer_maker`). Binary econ event = adverse move exceeding
-  `[FILL: 1.00 bps]`. A SIGN AUDIT (mean adverse materially positive for a
+  1.00 bps (canonical; byte-equal to ADVERSE_BPS_THRESHOLD in walk_forward.py). A SIGN AUDIT (mean adverse materially positive for a
   maker) runs in-pipeline before any model training — economic sanity is a
   gate, not a one-off check (L9).
 - Legacy contrast label (`is_toxic`): pure direction — the mid moves in the
@@ -69,7 +69,7 @@ canon: decisions #115, #156, #247, #257, #299; EXPERIMENTS.md; LESSONS.md.
   hourly adverse profile; heterogeneity judged by 95% CI overlap of paired
   gains across sessions.
 - H4 (pre-registered): filter value at top-20% larger in thin-book states;
-  thinness defined `[FILL: L1-depth quantile design — test plan pending]`.
+  thinness defined L1 depth = best_bid_qty + best_ask_qty from monthly book parquet; per-second LAST snapshot (own last-ms ts); rolling 60s mean; merged to trades by merge_asof(backward) — strictly point-in-time; terciles computed WITHIN the test month; PASS criterion: median over folds of capture@top-20(thin) - capture@top-20(thick) >= +3.0pp (#247, #342).
   H5 (pre-registered): coherence/lead-lag concentrated at seconds-to-minutes
   scales (Hayashi & Koike 2018). Criteria unchanged by literature anchors
   (#247).
