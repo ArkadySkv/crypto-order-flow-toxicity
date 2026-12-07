@@ -97,3 +97,12 @@ opposite tail to majors' wide-spread regime.
   overturned: is_toxic is not uniformly anti-economic, its sign is a spread function.
 H2 verdict upgrade: PARTIAL PASS -> PASS (grid criterion + DSR confirmation on
 majors), DOGE marginal documented. Annualized-SR artifact caveat stands.
+
+### Levels-vs-gain decomposition (verified on pnl_eth.npz, gamma0.05|spr0.25)
+mean PnL: baseline −253.5 -> econ −100.3 (filter cuts mean loss 2.5x);
+series SR: −0.0897 -> −0.4386 (filter raises variance MORE than mean);
+paired-gain SR: +0.0558 (matches DSR table exactly). All three consistent:
+mean up, sigma up faster => whole-series Sharpe worsens while the CORRELATED
+GAIN is stable and significant. Explains DSR=0.000 (series) vs DSR=1.000
+(gain) coexistence. Paper framing: report paired gains + DSR as primary,
+levels as context.
