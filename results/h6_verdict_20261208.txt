@@ -1,0 +1,28 @@
+ symbol   month lvl  sig  +  -   dom consist   H5
+ETHUSDT 2023-10  1m    6  4  1     +     OK  PASS
+ETHUSDT 2023-10  5m    6  0  6     -     OK  fail
+ETHUSDT 2023-11  1m    6  4  2     +     OK  PASS
+ETHUSDT 2023-11  5m    6  2  4     -     OK  fail
+ETHUSDT 2023-12  1m    6  5  1     +     OK  PASS
+ETHUSDT 2023-12  5m    6  1  5     -     OK  fail
+ETHUSDT 2024-01  1m    6  6  0     +     OK  PASS
+ETHUSDT 2024-01  5m    6  5  1     +     OK  PASS
+ETHUSDT 2024-02  1m    6  6  0     +     OK  PASS
+ETHUSDT 2024-02  5m    6  6  0     +     OK  PASS
+ETHUSDT 2024-03  1m    4  3  1     +     OK  PASS
+ETHUSDT 2024-03  5m    6  0  6     -     OK  fail
+SOLUSDT 2023-10  1m    1  1  0     +     .   fail
+SOLUSDT 2023-10  5m    6  2  4     -     OK  fail
+SOLUSDT 2023-11  1m    0  0  0 mixed     .   fail
+SOLUSDT 2023-11  5m    6  3  3 mixed     .   PASS
+SOLUSDT 2023-12  1m    1  0  1     -     .   fail
+SOLUSDT 2023-12  5m    6  0  6     -     OK  fail
+SOLUSDT 2024-01  1m    6  5  1     +     OK  PASS
+SOLUSDT 2024-01  5m    6  0  6     -     OK  fail
+SOLUSDT 2024-02  1m    5  5  0     +     OK  PASS
+SOLUSDT 2024-02  5m    6  4  2     +     OK  PASS
+SOLUSDT 2024-03  1m    6  6  0     +     OK  PASS
+SOLUSDT 2024-03  5m    6  0  6     -     OK  fail
+
+=== H6 verdict ===
+months supporting H6: 6/12 = 50% -> NOT PORTABLE / below threshold

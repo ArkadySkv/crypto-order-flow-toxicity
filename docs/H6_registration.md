@@ -30,3 +30,5 @@ positive-dominant).
 ## Запрещено до результата
 Менять критерий, добавлять уровни/варианты/символы после просмотра
 результатов; выбирать подмножества месяцев постфактум.
+2023-06..09 logs (FATAL: missing v2a parquet) archived to
+logs/fatal_missing_v2a_2023-06_09/ — evidence preserved, logs/ cleaned.
