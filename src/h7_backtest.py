@@ -102,11 +102,17 @@ s = dict(symbol=SYM, month=MON, trades=len(T),
          max_dd_R=round(float((np.cumsum(R) - np.minimum.accumulate(np.cumsum(R))).max()), 3) if len(R) else 0.0,
          file=out)
 sf = "results/h7_summary.csv"
-if os.path.exists(sf):
-    hist = pd.read_csv(sf)
-    hist = hist[~((hist["symbol"] == SYM) & (hist["month"] == MON))]
-    pd.concat([hist, pd.DataFrame([s])], ignore_index=True).to_csv(sf, index=False)
-else:
-    pd.DataFrame([s]).to_csv(sf, index=False)
+import fcntl
+lockf = open(sf + ".lock", "w")
+fcntl.flock(lockf, fcntl.LOCK_EX)   # сериализация RMW: не терять строки при P>1
+try:
+    if os.path.exists(sf) and os.path.getsize(sf) > 0:
+        hist = pd.read_csv(sf)
+        hist = hist[~((hist["symbol"] == SYM) & (hist["month"] == MON))]
+        pd.concat([hist, pd.DataFrame([s])], ignore_index=True).to_csv(sf, index=False)
+    else:
+        pd.DataFrame([s]).to_csv(sf, index=False)
+finally:
+    fcntl.flock(lockf, fcntl.LOCK_UN)
 print(f"[H7 {SYM} {MON}] trades={len(T)} winrate={s['winrate']} "
       f"E_R={s['expectancy_R']} sharpe={s['sharpe_tr']}")
