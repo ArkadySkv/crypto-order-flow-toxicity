@@ -7,7 +7,7 @@ P = dict(
     z_win              = 1440,        # сутки на стандартизацию
     signal_window      = 15,          # баров сглаживания theta
     signal_threshold   = '0.6',      # калибруется на in-sample 2023-10..2024-03   # FROZEN source: H2 canon
-    direction_map      = '-pos',      # "+pos" | "-pos"   # FROZEN: fade toxic aggressor flow (см. grep h7_backtest)
+    direction_map      = '+pos',  # AMENDED 2026-12-18: causal sign-calib (see log)      # "+pos" | "-pos"   # FROZEN: fade toxic aggressor flow (см. grep h7_backtest)
     # --- исполнение ---
     maker_entry        = True,
     maker_timeout_sec  = 60,

@@ -26,11 +26,15 @@ def theta_series(sym, mon, level="1m"):
         r = np.concatenate([np.zeros(pad, dtype=r.dtype), r])
     sw = pywt.swt(r, C.P["wavelet"], level=L)  # [(cA_L,cD_L), ..., (cA_1,cD_1)]
     z_win = int(C.P["z_win"])
+    w = pywt.Wavelet(C.P["wavelet"])           # db4: dec_len=8
     zs = []
     for j in C.P["j_agg"]:
-        d = pd.Series(sw[L - j][1])            # масштаб j -> индекс L-j
-        m, s = d.rolling(z_win).mean(), d.rolling(z_win).std(ddof=0)
-        zs.append((d - m) / s.replace(0, np.nan))
+        d = pd.Series(sw[L - int(j)][1])
+        shift = (w.dec_len // 2) * (2 ** (int(j) - 1))  # отсечка будущей полуподдержки
+        d = d.shift(shift)                     # theta[t] не видит будущее (F1)
+        m = d.rolling(z_win).mean().shift(1)   # стандартизация строго по прошлому
+        sd = d.rolling(z_win).std(ddof=0).shift(1)
+        zs.append((d - m) / sd.replace(0, np.nan))
     theta = pd.concat(zs, axis=1).mean(axis=1).iloc[pad:]   # срезаем тёплую зону pad
     theta.index = bars.index
     return theta
