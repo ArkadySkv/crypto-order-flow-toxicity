@@ -33,3 +33,12 @@ STATUS: FROZEN 2026-12-18 — финальная спека. Один прого
 ## Engine provenance
 - config sha16 = 88ec0261228266ba; движок: h7_signal (каузальный theta) +
   h7_backtest (аудит-патчи F1-F5 от 2026-12-18); ин-семпл калибровки: 2023-10..2024-03.
+
+## Verdict (executed 2026-12-18, single registered pass)
+- Base: 2024-04..2026-11 x {ETH,SOL,DOGE}, 96 cells, all 96 executed
+  (summary rebuilt from cell CSVs, 112/112 consistency 0 mismatches).
+- Pooled: mean_R=-0.1469  sharpe_m=-0.211  winrate_months=0.382
+  p*=0.565  trades_total=281 (>=40 — count gate passed).
+- Zero-trade months dropped per dropna (registered behavior).
+- VERDICT: NOT SUPPORTED — failed on mean_R, sharpe_m, winrate gate.
+- No post-hoc exceptions; rule not amended after outcome.
