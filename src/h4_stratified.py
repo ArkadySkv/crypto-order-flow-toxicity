@@ -233,6 +233,21 @@ def run_fold(symbol, train_months, test_month, depth, ref_auc):
 
     pred = train_and_predict(train_months, symbol, test_df[FEATURES])
 
+    # [PERM-SAVE 2026-12-18, dec {N+18}: per-trade preds for wf_perm_test]
+    _adv = test_df["adverse_bps"].values.astype("float64")
+    _ye  = (_adv > ADVERSE_BPS_THRESHOLD).astype("int8")
+    _tt  = test_df["transact_time"].to_numpy()
+    if _tt.dtype.kind == "M":
+        _tt = (_tt.astype("int64") // 10**6)
+    else:
+        _tt = _tt.astype("int64")
+    _npz = Path("data/processed") / f"h4_preds_{symbol}_{test_month}.npz"
+    np.savez_compressed(_npz,
+                        pred=pred.astype("float32"),
+                        adverse=_adv.astype("float32"),
+                        y=_ye, tt=_tt,
+                        minutes=(_tt // 60000).astype("int32"))
+
     # REPRO GATE: same AUC procedure as base WF (subsample AUC_SAMPLE, rng(SEED))
     adverse = test_df["adverse_bps"].values.astype("float64")
     y_econ = (adverse > ADVERSE_BPS_THRESHOLD).astype("int8")
