@@ -1,4 +1,4 @@
-> [STATUS 2026-12-07: числа ниже — реконструкция по памяти прошлой сессии, НЕ сверены с логами; в статью не цитировать до верификации (decisions #370)]
+> [STATUS 2026-12-18: VERIFIED vs logs (docs/H4_verification_20261218.md) — fold counts 4/8/2/4, Δ-медианы, against 3|8|2|4, level effect 18/18, REPRO 17/18 exact + within 0.005 18/18; cross-run jitter max 0.0006 (допуск 0.005). Астройка #370 снята — в статью цитировать можно.]
 # H4 — Book-state × Toxicity: SECTION SUMMARY (CLOSED)
 
 **Registered criterion (capture):** Δ(thin−thick) capture@20 >= +3pp per fold,
@@ -14,7 +14,7 @@ verdict by fold median. Pre-registered in HYPOTHESIS_v2_addendum.md.
 | ETHUSDT  | 4 | −18.2pp | 4/4 against | 4/4  | exact ×4 |
 
 - 18/18 folds: mean adverse move higher in thin strata (level effect).
-- 18/18 folds: REPRO within tolerance (16/17 exact to 4 decimals).
+- 18/18 folds: REPRO within tolerance (17/18 exact to 4 decimals; фактический пересчёт 2026-12-18).
 - gain@20 is state-invariant across strata; oracle scales ~2× with book depth
   → the null on the registered criterion is denominator-driven, not signal-driven.
   Documented post-hoc (decisions #360); criterion text unchanged.
