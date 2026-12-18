@@ -1,0 +1,11 @@
+{
+  "frozen": true,
+  "config_sha256_16": "6021112b0105d95a",
+  "values": {
+    "signal_threshold": "0.6",
+    "slippage_budget_bp": "1.0",
+    "verdict_min_sharpe": "0.0",
+    "direction_map": "-pos"
+  },
+  "frozen_utc": "2026-12-18T07:59:24Z"
+}
