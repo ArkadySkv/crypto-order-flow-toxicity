@@ -1,0 +1,33 @@
+=== E1: REGIME SPLIT (EXPLORATORY) ===
+
+-- regime A_preETF
+DOGEUSDT 1m  dom by month: [+,+,+]  -> STABLE
+DOGEUSDT 5m  dom by month: [-,+,-]  -> UNSTABLE
+ETHUSDT  1m  dom by month: [+,+,+]  -> STABLE
+ETHUSDT  5m  dom by month: [-,-,-]  -> STABLE
+SOLUSDT  1m  dom by month: [+,mixed,-]  -> UNSTABLE
+SOLUSDT  5m  dom by month: [-,mixed,-]  -> UNSTABLE
+
+-- regime B_postETF
+DOGEUSDT 1m  dom by month: [-]  -> STABLE
+DOGEUSDT 5m  dom by month: [+]  -> STABLE
+ETHUSDT  1m  dom by month: [+,+,+]  -> STABLE
+ETHUSDT  5m  dom by month: [+,+,-]  -> UNSTABLE
+SOLUSDT  1m  dom by month: [+,+,+]  -> STABLE
+SOLUSDT  5m  dom by month: [-,+,-]  -> UNSTABLE
+
+=== E2: SIZE OF 5m-MINUS (EXPLORATORY) ===
+months with 5m-minus: 10/16
+median |theta_s| across these cells: 152.5
+NOTE: mapping theta_s -> per-trade edge requires strategy layer (Phase T);
+today we archive the distribution as the magnitude record vs cost floor.
+
+=== E3: SOL 1m WEAKNESS (EXPLORATORY) ===
+  month  sig  med_abs
+2023-10    1    119.0
+2023-11    0      NaN
+2023-12    1     77.0
+2024-01    6     15.5
+2024-02    5     98.0
+2024-03    6     71.0
+liquidity proxy: TBD - need volume column from raw parquets; sig table above is the y-side.

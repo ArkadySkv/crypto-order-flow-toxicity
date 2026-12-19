@@ -1,0 +1,20 @@
+  symbol   month  sig1m          vol
+DOGEUSDT 2023-10      5 1.446471e+11
+DOGEUSDT 2023-11      6 2.567605e+11
+DOGEUSDT 2023-12      6 2.149378e+11
+DOGEUSDT 2024-01      6 3.077302e+10
+ ETHUSDT 2023-10      6 6.880246e+07
+ ETHUSDT 2023-11      6 8.656250e+07
+ ETHUSDT 2023-12      6 8.946358e+07
+ ETHUSDT 2024-01      6 8.773109e+07
+ ETHUSDT 2024-02      6 7.974331e+07
+ ETHUSDT 2024-03      4 9.825794e+07
+ SOLUSDT 2023-10      1 1.652594e+08
+ SOLUSDT 2023-11      0 2.661760e+08
+ SOLUSDT 2023-12      1 2.611872e+08
+ SOLUSDT 2024-01      6 1.927773e+08
+ SOLUSDT 2024-02      5 1.436920e+08
+ SOLUSDT 2024-03      6 2.460819e+08
+
+Spearman(vol, sig_1m) over 16/16 symbol-months: rho=-0.203, p=0.450
+NOTE: n<=16, exploratory; sig regime-confounded (E1) — descriptive only.
