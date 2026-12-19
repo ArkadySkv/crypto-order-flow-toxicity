@@ -9,7 +9,7 @@ ref = pq.read_table(P+"v2a_2023-12.parquet",
 ts = pd.to_datetime(v2.transact_time, unit="ms")
 print("pandas", pd.__version__, "| ts monotonic:", ts.is_monotonic_increasing)
 
-# ФИКС: .to_numpy() до конструктора — позиционные данные, никакого reindex
+# FIKS: .to_numpy() do konstruktora — pozitsionnye dannye, nikakogo reindex
 adv = (((v2.future_mid - v2.book_mid) / v2.book_mid * 1e4).to_numpy()
        * np.where(v2.is_buyer_maker.to_numpy(), -1.0, 1.0))
 s = pd.Series(adv, index=ts.to_numpy()).sort_index()
@@ -40,7 +40,7 @@ ev("trade rolling1D shift1",
 ev("trade rolling1D no-shift",
    s.rolling("1D").quantile(0.90).values, s.rolling("1D").quantile(0.99).values)
 
-# 2) посекундная сетка -> назад на сделки через searchsorted
+# 2) posekundnaya setka -> nazad na sdelki cherez searchsorted
 for agg, nm in ((s.resample("1s").mean(), "per-sec MEAN"), (s.resample("1s").max(), "per-sec MAX")):
     q90 = agg.rolling("1D").quantile(0.90).shift(1); q99 = agg.rolling("1D").quantile(0.99).shift(1)
     pos = np.searchsorted(agg.index.values, tsv, side="right") - 1
@@ -48,12 +48,12 @@ for agg, nm in ((s.resample("1s").mean(), "per-sec MEAN"), (s.resample("1s").max
     ev(nm + " shift1",
        np.where(valid, q90.values[pos_c], np.nan), np.where(valid, q99.values[pos_c], np.nan))
 
-# 3) календарный предыдущий день
+# 3) kalendarnyy predydushchiy den
 d90 = s.resample("1D").quantile(0.90).shift(1); d99 = s.resample("1D").quantile(0.99).shift(1)
 day = pd.Series(pd.DatetimeIndex(tsv).floor("D"))
 ev("calendar-day prev", day.map(d90).values, day.map(d99).values)
 
-# 4) беззнаковая тяжесть
+# 4) bezznakovaya tyazhest
 sa = s.abs()
 ev("unsigned |adv| shift1",
    sa.rolling("1D").quantile(0.90).shift(1).values, sa.rolling("1D").quantile(0.99).shift(1).values)
