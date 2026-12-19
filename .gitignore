@@ -1,18 +1,55 @@
-# data and artifacts — never in git
 data/
 logs/
 snapshots/
 *.parquet
 *.zip
 *.npz
+*.bi5
 *.log
 *.bak*
+*.nob*
+nohup.out
 __pycache__/
 .ipynb_checkpoints/
 
-# scratch junk
-tree.txt
-data.txt
-first.txt
 re-download
-internal/
+
+results/_bak/
+results/_negpos_bak/
+results/_pre_audit_bak/
+results/stale_v2/
+
+# credentials — never commit
+*.env
+scripts/ingest.env
+
+# credentials — never commit
+*.env
+scripts/ingest.env
+
+# private logs — never commit
+DECISIONLOG*
+DECISIONSLOG*
+DECISIONS*
+LESSONS*
+MAP.md
+HYPOTHESIS_v2.md
+METHODOLOGY.md
+a_new_protocol.md
+paper2/*
+!paper2/figures/
+
+# one-off scratch and cleanup utilities
+check_*.py
+fix_*.py
+sanity_*.py
+analyze_data.py
+scripts/strip_ru_*.py
+res.txt
+results.txt
+PreFinalText.txt
+H6
+
+# scratch at repo root
+check.py
+data_statistics.py

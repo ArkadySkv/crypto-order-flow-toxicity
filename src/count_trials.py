@@ -49,7 +49,7 @@ def main():
         families.setdefault(fams, []).extend(fracs)
 
     wf_total = 0
-    print("=== WF artifact trials ===")
+    print(" WF artifact trials ->")
     for (sym, tag), fracs in sorted(families.items()):
         uniq = sorted(set(fracs))
         wf_total += len(uniq)

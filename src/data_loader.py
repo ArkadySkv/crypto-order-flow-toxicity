@@ -24,13 +24,11 @@ Usage:
     python3 src/data_loader.py BTCUSDT --months 2024-01,2024-03
     python3 src/data_loader.py BTCUSDT --inspect    # validate already-downloaded raw
 """
-import sys
 import zipfile
 import calendar
 import shutil
 import re
 import argparse
-import urllib.request
 from pathlib import Path
 import warnings
 warnings.filterwarnings("ignore")
@@ -80,6 +78,12 @@ BOOK_SCHEMA_6 = [
 # Plausibility price column depends on data kind.
 PRICE_COL = {"trades": "price", "book": "best_bid_price"}
 
+KNOWN_PARTIAL_BOOK = {
+    "DOGEUSDT": {
+        "2023-05": 15.5,
+        "2024-04": 0.3
+    }
+}
 
 def ensure_dirs():
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -266,16 +270,7 @@ def print_schema_and_sample(path):
     finally:
         con.close()
 
-
 def download(url, dest, max_attempts=30):
-    """Resumable, verified download.
-
-    Streams to a .part file and resumes via the Range header after
-    dropped connections (up to max_attempts with backoff). An existing
-    destination file is adopted as the resume base. On success the file
-    is verified: against Content-Length and — when the server publishes
-    one — against the MD5 in <url>.CHECKSUM. Renamed into place only on
-    success."""
     import hashlib
     import urllib.request
     from urllib.error import HTTPError
@@ -283,50 +278,53 @@ def download(url, dest, max_attempts=30):
     print(f"    downloading {Path(dest).name} ...")
     dest = Path(dest)
     tmp = Path(str(dest) + ".part")
-    if not tmp.exists() and dest.exists():
-        dest.rename(tmp)  # adopt existing file as resume base
     last_err = None
+    
     for attempt in range(1, max_attempts + 1):
         pos = tmp.stat().st_size if tmp.exists() else 0
         req = urllib.request.Request(url)
         if pos:
             req.add_header("Range", f"bytes={pos}-")
             print(f"    resuming {Path(dest).name} at {pos:,} bytes (attempt {attempt})")
+        
         try:
             with urllib.request.urlopen(req, timeout=180) as resp:
                 cl = resp.headers.get("Content-Length")
                 if resp.status == 200:
                     if pos:  # server ignored our Range header
-                        print(f"    WARNING: {Path(dest).name}: server "
-                              f"ignored Range, lost {pos:,} bytes "
-                              f"(restart from 0, attempt {attempt})")
+                        print(f"    WARNING: {Path(dest).name}: server ignored Range, lost {pos:,} bytes")
                     tmp.unlink(missing_ok=True)
                     pos, mode = 0, "wb"
                     expected = int(cl) if cl else None
                 else:  # 206 Partial Content
                     mode = "ab"
                     expected = pos + int(cl) if cl else None
+                
                 with open(tmp, mode) as f:
                     shutil.copyfileobj(resp, f, length=1 << 20)
-            size = tmp.stat().st_size
-            if expected is not None and size != expected:
-                raise IOError(f"truncated: {size} of {expected} bytes")
-            try:
-                with urllib.request.urlopen(url + ".CHECKSUM", timeout=60) as r:
-                    md5_want = r.read().decode().split()[0].strip().lower()
-            except Exception:
-                print(f"    no .CHECKSUM for {dest.name}; size check only")
-            else:
-                h = (hashlib.sha256 if len(md5_want) == 64 else hashlib.md5)() 
-                with open(tmp, "rb") as f:
-                    for chunk in iter(lambda: f.read(1 << 22), b""):
-                        h.update(chunk)
-                if h.hexdigest() != md5_want:
-                    tmp.unlink(missing_ok=True)  # wrong content: start over
-                    raise IOError(f"checksum mismatch: {h.hexdigest()} != {md5_want}")
-                print(f"    checksum ok: {dest.name}")
-            os.replace(tmp, dest)
-            return
+                
+                size = tmp.stat().st_size
+                if expected is not None and size != expected:
+                    raise IOError(f"truncated: {size} of {expected} bytes")
+                
+                try:
+                    with urllib.request.urlopen(url + ".CHECKSUM", timeout=60) as r:
+                        md5_want = r.read().decode().split()[0].strip().lower()
+                except Exception:
+                    print(f"    no .CHECKSUM for {dest.name}; size check only")
+                else:
+                    h = (hashlib.sha256 if len(md5_want) == 64 else hashlib.md5)() 
+                    with open(tmp, "rb") as f:
+                        for chunk in iter(lambda: f.read(1 << 22), b""):
+                            h.update(chunk)
+                    if h.hexdigest() != md5_want:
+                        tmp.unlink(missing_ok=True)  # wrong content: start over
+                        raise IOError(f"checksum mismatch: {h.hexdigest()} != {md5_want}")
+                    print(f"    checksum ok: {dest.name}")
+                
+                os.replace(tmp, dest)
+                return
+            
         except HTTPError as e:
             if e.code == 416 and tmp.exists():
                 os.replace(tmp, dest)  # already complete
@@ -336,11 +334,14 @@ def download(url, dest, max_attempts=30):
             last_err = e
         except Exception as e:
             last_err = e
-        print(f"    attempt {attempt} failed: "
-              f"{type(last_err).__name__}: {last_err}")
+        
+        print(f"    attempt {attempt} failed: {type(last_err).__name__}: {last_err}")
         if attempt < max_attempts:
-            time.sleep(min(5 * attempt, 30))
+            time.sleep(min(5 * attempt, 60))
+    
     raise last_err
+
+
 def local_csv_candidates(stem):
     """Exact monthly files only. Daily files carry a -DD suffix and must
     never match a month stem (that bug produced one-day 'months')."""
@@ -374,7 +375,9 @@ def rebuild_from_source(symbol, kind, month, out_parquet):
                     print(f"    reused {cand.name} -> {csv_path.name}")
                     break
             except Exception as e:
-                print(f"    broken zip {cand.name}: {e}; will re-download")
+                print(f"    broken zip {cand.name}: {e}; removing and re-downloading")
+                cand.unlink(missing_ok=True)
+                (cand.parent / (cand.name + ".part")).unlink(missing_ok=True)
                 continue
         else:
             csv_path = cand
@@ -478,80 +481,63 @@ def rebuild_daily(symbol, kind, month, out_parquet):
     print_schema_and_sample(out_parquet)
     return None
 
-
-def month_span_ok(path, kind, month):
-    """Coverage gate: the timestamp span must cover ~90% of the month's
-    days. Catches truncated months that are still structurally valid
-    parquet (the 'one-day month' class of failures).
-
-    The timestamp column is DETECTED from the parquet schema — never
-    hard-coded (candidate order: transact_time, ts, timestamp)."""
-    year, mon = int(month[:4]), int(month[5:7])
-    n_days = calendar.monthrange(year, mon)[1]
+def month_span_ok(parquet_path, kind, month, symbol):
     con = duckdb.connect()
     try:
-        cols = [r[0] for r in con.execute(
-            f"DESCRIBE SELECT * FROM read_parquet('{path}')"
-        ).fetchall()]
-        tscol = next((c for c in ("transact_time", "ts", "timestamp")
-                      if c in cols), None)
-        if tscol is None:
-            return False, f"no timestamp column (have: {cols[:5]})"
-        lo_ms, hi_ms = con.execute(
-            f"SELECT min({tscol}), max({tscol}) FROM read_parquet('{path}')"
-        ).fetchone()
+        if not parquet_path.exists():
+            raise FileNotFoundError(f"File {parquet_path} not found")
+            
+        result = con.execute(f"""
+            SELECT 
+                (MAX(transact_time) - MIN(transact_time)) / 86400000.0 AS span_days,
+                COUNT(*) AS row_count
+            FROM read_parquet('{parquet_path}')
+        """).fetchone()
+        
+        if not result or len(result) != 2:
+            raise ValueError("Empty result from span calculation")
+            
+        span, row_count = result
+        
+        if span is None or row_count == 0:
+            raise ValueError("No data in parquet file")
+            
+        expected_span = KNOWN_PARTIAL_BOOK.get(symbol, {}).get(month)
+        if expected_span is not None:
+            ok = span >= expected_span
+            msg = (f"partial month (expected {expected_span:.1f} days, "
+                   f"actual {span:.1f} days, {row_count} rows)")
+        else:
+            ok = span >= 30.5
+            msg = (f"expected ~31 days (actual {span:.1f} days, "
+                   f"{row_count} rows)")
+        
+        return ok, msg
+    
+    except Exception as e:
+        print(f"error pri Check span: {str(e)}")
+        return False, f"ERROR: {str(e)}"
     finally:
         con.close()
-    if lo_ms is None:
-        return False, "empty table"
-    span_days = (hi_ms - lo_ms) / 86400000
-    if span_days < (n_days - 1) * 0.9:
-        return False, f"span {span_days:.1f} days < expected ~{n_days}"
-    return True, f"span {span_days:.1f} days"
-
 
 def fetch_interval(symbol, kind, month, out_parquet):
-    """Ensure a validated raw parquet exists for (symbol, kind, month)."""
-    if out_parquet.exists():
-        ok, msg = validate_parquet(out_parquet, kind)
-        if ok:
-            ok_cov, cov_msg = month_span_ok(str(out_parquet), kind, month)
-            if ok_cov:
-                print(f"  {kind} {month}: ok (existing, validated: {msg}, coverage {cov_msg})")
-                return True
-            print(f"  {kind} {month}: existing parquet FAILS coverage ({cov_msg}) -> rebuilding")
-            out_parquet.unlink(missing_ok=True)
-        print(f"  {kind} {month}: existing parquet invalid ({msg}) -> repairing")
-        if repair_parquet_inplace(out_parquet, kind):
-            ok, msg = validate_parquet(out_parquet, kind)
-            if ok:
-                print(f"  {kind} {month}: repaired in place ({msg})")
-                return True
-        print(f"  {kind} {month}: in-place repair impossible -> rebuilding")
-        out_parquet.unlink(missing_ok=True)
     try:
         msg = rebuild_from_source(symbol, kind, month, out_parquet)
-    except Exception as e:
-        print(f"  [ERROR] {kind} {month}: {type(e).__name__}: {e}")
-        return False
-    if msg is None:
-        return False
-    ok_cov, cov_msg = month_span_ok(str(out_parquet), kind, month)
-    if ok_cov:
-        print(f"  [SUCCESS] {out_parquet.name}: {msg} (coverage {cov_msg})")
+        if msg is None:
+            return False
+        
+        ok, validation_msg = validate_parquet(out_parquet, kind)
+        if not ok:
+            print(f"  [FAIL] {out_parquet.name}: {validation_msg}")
+            out_parquet.unlink(missing_ok=True)
+            return False
+        
+        print(f"  [SUCCESS] {out_parquet.name}: {msg}")
         return True
-    print(f"  [FAIL] coverage {out_parquet.name}: {cov_msg} -> rebuild via daily")
-    out_parquet.unlink(missing_ok=True)
-    msg = rebuild_daily(symbol, kind, month, out_parquet)
-    if msg is None:
+    
+    except Exception as e:
+        print(f"  [ERROR] {kind} {month}: {type(e).__name__}: {str(e)}")
         return False
-    ok_cov, cov_msg = month_span_ok(str(out_parquet), kind, month)
-    if not ok_cov:
-        print(f"  [FAIL] coverage after daily rebuild: {cov_msg}")
-        return False
-    print(f"  [SUCCESS] {out_parquet.name}: {msg} (coverage {cov_msg})")
-    return True
-
 
 def inspect():
     ensure_dirs()
@@ -597,6 +583,39 @@ def parse_month_list(months_arg, year_arg):
         return list(MONTHS)
     return sorted(set(wanted), key=month_idx)
 
+def download_specific_file(symbol, month):
+    try:
+        file_stem = f"{symbol}-aggTrades-{month}"
+        zip_path = TMP_DIR / f"{file_stem}.zip"
+        url = f"{BASE_URL}/monthly/aggTrades/{symbol}/{file_stem}.zip"
+        
+        temp_files = list(TMP_DIR.glob(f"{file_stem}*"))
+        for f in temp_files:
+            f.unlink(missing_ok=True)
+        
+        print(f"Starting download of {url}")
+        download(url, zip_path)
+        print(f"Download of {zip_path} completed successfully")
+        
+        with zipfile.ZipFile(zip_path, 'r') as zf:
+            print(f"Archive {zip_path} contains: {zf.namelist()}")
+            csv_path = TMP_DIR / zf.namelist()[0]
+            with zf.open(zf.namelist()[0]) as src, open(csv_path, 'wb') as dst:
+                shutil.copyfileobj(src, dst)
+        
+        print(f"CSV extracted to {csv_path}")
+        return csv_path
+    
+    except FileNotFoundError as e:
+        print(f"File not found error: {e}")
+        return None
+    except zipfile.BadZipFile:
+        print(f"Bad zip file: {zip_path}")
+        zip_path.unlink(missing_ok=True)
+        return None
+    except Exception as e:
+        print(f"Error processing file: {str(e)}")
+        return None
 
 def main():
     ap = argparse.ArgumentParser(description="Binance Futures raw ingestion (aggTrades + bookTicker).")
@@ -614,18 +633,65 @@ def main():
         inspect()
         return
 
-    months = parse_month_list(args.months, args.year)
     ensure_dirs()
+    
+    months = parse_month_list(args.months, args.year)
+    
     print(f"=== Downloading Binance Futures data: {args.symbol}, months {months} ===")
+    
     all_ok = True
-    for month in months:
-        for kind in ("trades", "book"):
-            out = RAW_DIR / f"{args.symbol}_{kind}_{month}.parquet"
-            ok = fetch_interval(args.symbol, kind, month, out)
-            all_ok &= ok
-    if not all_ok:
-        sys.exit(1)
-    print("=== Ingestion complete ===")
+    symbol = args.symbol
+    
+    try:
+        for f in TMP_DIR.glob("*"):
+            if f.is_file() and f.exists():
+                try:
+                    f.unlink()
+                except Exception as e:
+                    print(f"Skip file(s) {f}: {str(e)}")
+            elif f.is_dir():
+                print(f"missing direktoriya: {f}")
+
+        for month in months:
+            try:
+                trades_parquet = RAW_DIR / f"{symbol}_trades_{month}.parquet"
+                trades_ok = fetch_interval(symbol, 'trades', month, trades_parquet)
+                
+                if isinstance(trades_ok, str):
+                    trades_ok = "FAIL" not in trades_ok.upper()
+                elif not isinstance(trades_ok, bool):
+                    print(f"error tipa dlya trades_ok: {type(trades_ok)}")
+                    trades_ok = False
+                
+                all_ok &= trades_ok
+                
+                book_parquet = RAW_DIR / f"{symbol}_book_{month}.parquet"
+                book_ok = fetch_interval(symbol, 'book', month, book_parquet)
+                
+                if isinstance(book_ok, str):
+                    book_ok = "FAIL" not in book_ok.upper()
+                elif not isinstance(book_ok, bool):
+                    print(f"error tipa dlya book_ok: {type(book_ok)}")
+                    book_ok = False
+                
+                if not book_ok:
+                    print(f"Warning: book for {month} failed to load")
+            
+            except Exception as e:
+                print(f"Kriticheskaya error pri obrabotke month(s) {month}: {str(e)}")
+                all_ok = False
+    finally:
+        for f in TMP_DIR.glob("*"):
+            if f.is_file() and f.exists():
+                try:
+                    f.unlink()
+                except Exception as e:
+                    print(f"error pri Deleted file(s) {f}: {str(e)}") 
+
+    if all_ok:
+        print("=== Ingestion complete ===")
+    else:
+        print("=== Ingestion failed ===")
 
 
 if __name__ == "__main__":

@@ -40,7 +40,7 @@ def stage_v2(m):
     if p.exists(): print(f"  [SKIP] v2 {m}"); return
     sys.argv = ["toxicity_features_v2.py", SYMBOL]
     import toxicity_features_v2 as t2
-    t2.MONTHS = [m]; t2.main()          # v2 держит месяц константой (grep: line 37)
+    t2.MONTHS = [m]; t2.main()
     require(p, f"v2 {m}")
 
 def stage_v2a(m):

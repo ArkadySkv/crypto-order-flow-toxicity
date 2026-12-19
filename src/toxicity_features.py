@@ -14,10 +14,8 @@ Usage:
 """
 
 import argparse
-import calendar
 import re
 import sys
-import time
 import duckdb
 from pathlib import Path
 import warnings

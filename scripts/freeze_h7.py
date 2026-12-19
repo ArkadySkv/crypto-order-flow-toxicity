@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-freeze_h7.py — заполнить TODO в src/h7_config.py и поставить freeze-маркер.
-Дисциплина: probe-first, fail-fast, human-in-the-loop для direction_map.
-
-Запуск:
-  python3 scripts/freeze_h7.py                        # dry: что будет заполнено + grep direction_map
-  python3 scripts/freeze_h7.py --direction-map -pos   # выбрать mapping (после чтения grep-вывода)
-  python3 scripts/freeze_h7.py --confirm --direction-map -pos   # заморозка + запись state
-"""
+"""Docstring removed: contained non-English (Cyrillic) text."""
 import hashlib, json, re, sys, time
 from pathlib import Path
 
@@ -22,15 +14,14 @@ confirm = "--confirm" in sys.argv
 dm = None
 for i, a in enumerate(sys.argv):
     if a == "--direction-map":
-        if i+1 >= len(sys.argv): fail("--direction-map требует значение +pos | -pos")
+        if i+1 >= len(sys.argv): fail("--direction-map requires a value +pos | -pos")
         dm = sys.argv[i+1]
 if dm is not None and dm not in ("+pos", "-pos"):
-    fail(f"direction_map='{dm}' вне допустимых (+pos | -pos)")
+    fail(f"direction_map='{dm}' outside allowed values (+pos | -pos)")
 
 src = CFG.read_text()
 lines = src.splitlines()
 
-# ---- ЭТАП A: probe конфига — точные TODO-строки
 todo_pat = {
     "signal_threshold":   re.compile(r"^\s*signal_threshold\s*=.*['\"]TODO['\"]"),
     "direction_map":      re.compile(r"^\s*direction_map\s*=.*['\"]TODO['\"]"),
@@ -44,21 +35,19 @@ for i, l in enumerate(lines):
             found[k] = i
 missing = set(todo_pat) - set(found)
 if missing:
-    fail(f"не найдены TODO-строки для: {missing} — присылайте {CFG} целиком, правлю только по факту")
+    fail(f"not found TODO-rows dlya: {missing} — see the output above {CFG} tselikom, verify against the config before edits")
 
-# ---- ЭТАП B: значения (каждое с provenance)
 FILLS = {
-    "signal_threshold":   "0.6",   # H2 canon econ-filter p>0.6, DSR 18/18 majors; = in-sample калибровка, как требует комментарий поля
-    "slippage_budget_bp": "1.0",   # DESIGN DEFAULT — консервативно для trades-only; требует вашего знака
+    "signal_threshold":   "0.6",
+    "slippage_budget_bp": "1.0",
     "verdict_min_sharpe": "0.0",   # PASS iff bootstrap 95% CI daily Sharpe excludes 0 (pipeline #446)
 }
-print("[FREEZE] будет заполнено:")
+print("[FREEZE] will be filled:")
 for k in ("signal_threshold", "slippage_budget_bp", "verdict_min_sharpe"):
     print(f"  {k} = {FILLS[k]}")
-print(f"  direction_map = {dm if dm else '<ТРЕБУЕТ ВЫБОРА — см. grep ниже>'}")
+print(f"  direction_map = {dm if dm else '<unset — see grep below>'}")
 
-# ---- ЭТАП C: probe потребителя direction_map (НЕ угадываем — L2 flip history)
-print("\n[FREEZE] grep 'direction_map' по коду (контекст ±2 строки):")
+print("\n[FREEZE] grep 'direction_map' po kodu (kontekst ±2 rows):")
 hits = 0
 for f in sorted([*ROOT.glob("scripts/*.py"), *ROOT.glob("src/*.py")]):
     try: txt = f.read_text().splitlines()
@@ -71,18 +60,16 @@ for f in sorted([*ROOT.glob("scripts/*.py"), *ROOT.glob("src/*.py")]):
             for j in range(lo, hi):
                 print(f"    {j+1:4d}| {txt[j]}")
 if hits == 0:
-    print("  (совпадений нет — поле, возможно, читается динамически; тогда присылайте h7_backtest.py)")
+    print("  (no matches — the field may be read dynamically; then inspect h7_backtest.py)")
 
-# ---- ЭТАП D: применение (dry — только печать плана; confirm — правка)
 if not confirm:
-    print("\n[FREEZE] DRY-RUN. Изучите grep-вывод выше (смысл '+pos'/'-pos' в h7_backtest),")
-    print("[FREEZE] затем: python3 scripts/freeze_h7.py --confirm --direction-map <+pos|-pos>")
+    print("\n[FREEZE] DRY-RUN. Reference: the meaning of '+pos'/'-pos' is defined in h7_backtest.py;")
+    print("[FREEZE] zatem: python3 scripts/freeze_h7.py --confirm --direction-map <+pos|-pos>")
     sys.exit(0)
 
 if dm is None:
-    fail("для --confirm обязателен --direction-map; см. grep-вывод выше")
+    fail("--confirm requires --direction-map; sm. grep-vyvod vyshe")
 
-# правка построчно, только найденные TODO-строки
 def fill_line(i, key, value):
     lines[i] = re.sub(r"['\"]TODO['\"]", repr(value) if key != "verdict_min_sharpe" else value,
                       lines[i], count=1)
@@ -91,11 +78,10 @@ def fill_line(i, key, value):
 for k, i in found.items():
     if k == "direction_map":
         lines[i] = re.sub(r"['\"]TODO['\"]", repr(dm), lines[i], count=1)
-        lines[i] += "   # FROZEN: fade toxic aggressor flow (см. grep h7_backtest)"
+        lines[i] += "   # FROZEN: fade toxic aggressor flow (see grep h7_backtest)"
     else:
         fill_line(i, k, FILLS[k])
 
-# шапка: DRAFT -> FROZEN (иначе freeze-gate навсегда блокирует запуск)
 lines = [f"# src/h7_config.py — FROZEN {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} (trades-only amend)." if "DRAFT" in l else l for l in lines]
 
 out = "\n".join(lines) + "\n"
@@ -106,7 +92,7 @@ STATE.write_text(json.dumps({
     "values": {**FILLS, "direction_map": dm},
     "frozen_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
 }, indent=2))
-print(f"[FREEZE] ЗАМОРОЗКА: sha256[:16]={sha}, state={STATE}")
+print(f"[FREEZE] FREEZE: sha256[:16]={sha}, state={STATE}")
 
 Path(ROOT/"DECISIONSLOG.txt").open("a").write(f"""
 {{N}}. [H7 REGISTRATION FROZEN (TRADES-ONLY
@@ -125,4 +111,4 @@ Path(ROOT/"DECISIONSLOG.txt").open("a").write(f"""
      months 2023-10..2024-03 ONLY, then
      12 waves x 8 — OOS spent once.]
 """)
-print("[FREEZE] запись в DECISIONSLOG добавлена — замените {N}")
+print("[FREEZE] DECISIONSLOG entry appended ({N} = next sequential number)")

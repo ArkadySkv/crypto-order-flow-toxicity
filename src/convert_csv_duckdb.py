@@ -1,5 +1,4 @@
 # CSV -> parquet, schema-aware: spot aggTrades = 8 cols (is_best_match
-# отсекается), futures = 7. Tier fingerprint по фактическому NF, не по памяти.
 import sys
 import duckdb
 import pandas as pd

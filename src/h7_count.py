@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# src/h7_count.py — ОДИН прогон на полном наборе. Гейт: конфиг без TODO.
 import sys
 import numpy as np, pandas as pd
 sys.path.insert(0, "src")
@@ -23,14 +22,14 @@ if missing:
     for s, mo in missing: print(f"  {s} {mo}")
 
 T = S.dropna(subset=["expectancy_R"])
-T = T[T["month"].isin(months) & T["symbol"].isin(syms)]  # пул = зарегистрированная база
-R_all = T.expectancy_R  # месячные агрегаты — вердикт по пулу ниже
+T = T[T["month"].isin(months) & T["symbol"].isin(syms)]
+R_all = T.expectancy_R
 tot_trades = int(T.trades.sum())
 mean_R, sd_R = float(T.expectancy_R.mean()), float(T.expectancy_R.std(ddof=1))
 sharpe_m = mean_R / sd_R if sd_R > 0 else float("nan")
 wr = float((T.expectancy_R > 0).mean())
 cost_bp = 2*float(C.P["taker_fee_bp"]) + 2*float(C.P["slippage_budget_bp"])
-stop_bp = 100.0  # консервативно: floor 1% как минимальный стоп
+stop_bp = 100.0
 p_star = 0.5 + (cost_bp/stop_bp)/2
 min_sharpe = float(C.P["verdict_min_sharpe"]); margin = float(C.P["verdict_margin_pp"])/100
 

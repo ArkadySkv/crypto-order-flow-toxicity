@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# src/h7_backtest.py — H7 engine. Детерминированный. Параметры — только из h7_config.
 import sys, os
 import numpy as np, pandas as pd
 
@@ -19,12 +18,12 @@ SYM, MON = sys.argv[1], sys.argv[2]
 try:
     from h7_signal import theta_series
 except ImportError:
-    die("h7_signal.theta_series недоступен — проверьте src/h7_signal.py")
+    die("h7_signal.theta_series unavailable — check src/h7_signal.py")
 
 df = load_barfile(SYM, MON)
 for c in ["open", "high", "low", "close"]:
     if c not in df.columns:
-        die(f"нет колонки {c}; columns={df.columns.tolist()}")
+        die(f"net column(s) {c}; columns={df.columns.tolist()}")
 
 th = theta_series(SYM, MON, level="1m").reindex(df.index)
 th_sig = th.rolling(int(C.P["signal_window"])).mean()
@@ -53,7 +52,7 @@ while i < n:
     stop_dist = max(floor_pct * limit, atr_mult * a)
     qty = risk / stop_dist
     fill_k = None
-    fill_bars = max(1, timeout // 60)          # 60s == 1 бар на 1m-сетке (F2)
+    fill_bars = max(1, timeout // 60)
     for k in range(i, min(i + fill_bars, n)):
         if (long_side and df.low.iloc[k] <= limit) or \
            (not long_side and df.high.iloc[k] >= limit):
@@ -64,7 +63,7 @@ while i < n:
     stop  = entry - stop_dist if long_side else entry + stop_dist
     take  = entry + rr * stop_dist if long_side else entry - rr * stop_dist
     exit_p = exit_k = result = None
-    for k in range(fill_k, n):   # бар входа включительно: same-bar -> stop-first (F3)
+    for k in range(fill_k, n):
         hit_stop = df.low.iloc[k] <= stop if long_side else df.high.iloc[k] >= stop
         hit_take = df.high.iloc[k] >= take if long_side else df.low.iloc[k] <= take
         if hit_stop:
@@ -104,7 +103,7 @@ s = dict(symbol=SYM, month=MON, trades=len(T),
 sf = "results/h7_summary.csv"
 import fcntl
 lockf = open(sf + ".lock", "w")
-fcntl.flock(lockf, fcntl.LOCK_EX)   # сериализация RMW: не терять строки при P>1
+fcntl.flock(lockf, fcntl.LOCK_EX)
 try:
     if os.path.exists(sf) and os.path.getsize(sf) > 0:
         hist = pd.read_csv(sf)

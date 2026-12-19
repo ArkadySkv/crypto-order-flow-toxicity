@@ -45,8 +45,8 @@ FEATURES_V2 = ['queue_imbalance', 'ofi', 'microprice_dev', 'vpin_approx', 'sessi
 FEATURES_BASE = ['queue_imbalance', 'ofi', 'microprice_dev', 'vpin_approx', 'session_code']
 TARGET = 'is_toxic'
 
-MAKER_FEE = 0.0000
-SPREAD_CAPTURED_BPS = 1.0
+MAKER_FEE = 0.0004
+SPREAD_CAPTURED_BPS = 0.5
 ECON_BPS = 1.0
 ANNUALIZATION = np.sqrt(525600 * 2)
 CHUNK = 2_000_000

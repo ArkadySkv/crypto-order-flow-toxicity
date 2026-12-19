@@ -37,7 +37,7 @@ from scipy.stats import norm, skew as skewness, kurtosis
 PERIODS_PER_YEAR = 525600  # per-minute series, 365 * 1440
 
 
-# ------------------------------- core formulas -------------------------------
+#  core formulas ->
 
 def effective_n(returns):
     """Effective sample size with lag-1 autocorrelation correction."""
@@ -104,7 +104,7 @@ def deflated_sharpe(returns, n_trials, var_sr=None):
             "dsr": psr_val, "psr": psr0_val}
 
 
-# ------------------------------ grid bookkeeping ------------------------------
+# grid bookkeeping ->
 
 def count_grid():
     """Number of configurations explored by sensitivity_analysis.py:
@@ -122,11 +122,10 @@ def paired_gain_key(key):
     return "|".join(parts[:2]), parts[2]
 
 
-# --------------------------------- reporting ----------------------------------
+# reporting ->
 
 def report_npz(path, n_trials, drop_zeros=False, label_filter=None):
     d = np.load(path)
-    axis = d["minute_axis"]
     keys = [k for k in d.files if k != "minute_axis"]
     if label_filter:
         keys = [k for k in keys if label_filter in k]
@@ -134,7 +133,7 @@ def report_npz(path, n_trials, drop_zeros=False, label_filter=None):
         print(f"no series matching filter {label_filter!r} in {path}")
         return
 
-    # NOTE: Var[SR] in Bailey-LPdP is the variance of the SR *estimator*
+    # Var[SR] in Bailey-LPdP is the variance of the SR *estimator*
     # (std error), computed per series as (1 - g3*SR + (g4-1)/4*SR^2)/(n-1) -
     # NOT the cross-sectional spread of SRs across heterogeneous series
     # (a no-filter baseline would inflate it and kill all DSRs spuriously).
@@ -202,7 +201,7 @@ def report_series(path, n_trials, label):
     print(f"  PSR (vs 0): {res['psr']:.4f} | DSR (vs SR0): {res['dsr']:.4f}")
 
 
-# --------------------------------- self-tests ---------------------------------
+# self-tests ->
 
 def _self_test():
     failures = []

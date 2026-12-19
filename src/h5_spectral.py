@@ -17,6 +17,7 @@ Usage:
   python3 src/h5_spectral.py SYMBOL 2024-01,2024-02 [--perm 199]
 """
 import sys, glob, zlib
+from datetime import datetime as _dt
 import numpy as np, pandas as pd, pyarrow.parquet as pq
 import pywt
 from pathlib import Path
@@ -171,6 +172,8 @@ def run_month(symbol, month):
                 stats = np.empty(N_PERM)
                 rng = np.random.default_rng(zlib.crc32(f"{symbol}{month}".encode()) + j)
                 for b_ in range(N_PERM):
+                    if (b_ + 1) % 100 == 0:
+                        print(f"[H5 {month} {lvl_name}/{variant} j={j}] perm {b_+1}/{N_PERM}", flush=True)
                     off = int(rng.integers(BLOCK, len(s1) - BLOCK))
                     w1p = np.roll(w1[j], off)
                     rp = xcorr(w1p[TRIM:-TRIM], w2[j][TRIM:-TRIM])
@@ -193,8 +196,8 @@ def run_month(symbol, month):
         for r, i2 in enumerate(order):
             run = max(run, ps[i2] * (m - r)); q[i2] = run
         df.loc[sel, "q_holm"] = q
-    out = Path(f"results/h5_spectral_{symbol}.csv")
-    df.to_csv(out, mode="a", header=not out.exists(), index=False)
+    out = Path(f"results/h5_spectral_{symbol}_{month}_p{N_PERM}_{_dt.now():%Y%m%d_%H%M}.csv")
+    df.to_csv(out, index=False)
     res = df[mask & (df["q_holm"] < 0.05) & (df["theta_s"] > 0)]
     # VERDICT COUNT FIX #380: registered criterion is per AGGREGATION LEVEL
     # (>=3/6 scales), not per CSV row; strict semantics: PASS requires >=3/6
@@ -213,4 +216,11 @@ if __name__ == "__main__":
     sym = sys.argv[1]
     months = sys.argv[2].split(",")
     if "--probe" in sys.argv: probe(sym, months[0])
+    # PERM FLAG FIX #390: --perm was documented but never parsed — every run
+    # (smoke, 10-month batch, the first "perm-999" attempt) silently used
+    # N_PERM=199; the failed attempt reproduced batch verdicts byte-for-byte
+    # (deterministic seeds) — proof of the no-op.
+    if "--perm" in sys.argv:
+        N_PERM = int(sys.argv[sys.argv.index("--perm") + 1])
+        print(f"[H5] N_PERM = {N_PERM}")
     for m in months: run_month(sym, m)
